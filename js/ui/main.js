@@ -637,7 +637,8 @@ function start() {
         // A session with no seat (xrdp, Xvnc, x2go...) has no local video hardware to fix.
         let seatless = !GLib.getenv("XDG_SEAT");
 
-        if (software_rendering && !cinnamon_2d && !live && !seatless) {
+        if (software_rendering && !cinnamon_2d && !live && !seatless &&
+            !global.settings.get_boolean("ignore-software-rendering-warning")) {
             notifyCinnamon2d();
         }
 
@@ -721,8 +722,16 @@ function notifyCinnamon2d() {
 
     if (GLib.file_test("/usr/bin/cinnamon-driver-manager", GLib.FileTest.EXISTS)) {
         notification.addButton("driver-manager", _("Launch Driver Manager"));
-        notification.connect("action-invoked", this.launchDriverManager);
     }
+
+    notification.addButton("ignore-warning", _("Don't show again"));
+    notification.connect("action-invoked", (notification, action) => {
+        if (action === "driver-manager") {
+            launchDriverManager();
+        } else if (action === "ignore-warning") {
+            global.settings.set_boolean("ignore-software-rendering-warning", true);
+        }
+    });
 
     notification.source.notify(notification);
 }
